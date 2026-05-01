@@ -24,6 +24,18 @@
 
 /* Includes, typedefs, globals, etc. */
 /* USER CODE MODULE GLOBALS BEGIN */
+#include "ssd1306/ssd1306.h"
+
+extern ADC_HandleTypeDef hadc;
+
+// Cells are 2x2 pixels
+#define CELL_WIDTH  2
+#define CELL_HEIGHT 2
+
+#define GAME_WIDTH 64
+#define GAME_HEIGHT 32
+// HxW with one cell per bit
+#define GAME_BUFFER_SIZE 32*8 
 /* USER CODE MODULE GLOBALS END */
 
 //~~~~~~~~~~~~~~~~~~~~~~~~ Module definition ~~~~~~~~~~~~~~~~~~~~~~~~//
@@ -34,6 +46,8 @@ typedef struct module_Game_s {
 
     /* Module data. */
     /* USER CODE MODULE DATA BEGIN */
+    uint8_t screenBuffer[SSD1306_BUFFER_SIZE];
+    uint8_t gameBuffer[GAME_BUFFER_SIZE];
     /* USER CODE MODULE DATA END */
 
 } module_Game_t;

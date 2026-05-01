@@ -54,7 +54,7 @@ void ssd1306_WriteData(uint8_t* buffer, size_t buff_size) {
 
 
 // Screenbuffer
-static uint8_t SSD1306_Buffer[SSD1306_BUFFER_SIZE];
+static uint8_t *SSD1306_Buffer;
 
 // Screen object
 static SSD1306_t SSD1306;
@@ -70,7 +70,10 @@ SSD1306_Error_t ssd1306_FillBuffer(uint8_t* buf, uint32_t len) {
 }
 
 /* Initialize the oled screen */
-void ssd1306_Init(void) {
+void ssd1306_Init(uint8_t *buffer) {
+    // Set buffer
+    ssd1306_SetBuffer(buffer);
+
     // Reset OLED
     ssd1306_Reset();
 
@@ -209,6 +212,22 @@ void ssd1306_DrawPixel(uint8_t x, uint8_t y, SSD1306_COLOR color) {
         SSD1306_Buffer[x + (y / 8) * SSD1306_WIDTH] |= 1 << (y % 8);
     } else { 
         SSD1306_Buffer[x + (y / 8) * SSD1306_WIDTH] &= ~(1 << (y % 8));
+    }
+}
+
+SSD1306_COLOR ssd1306_GetPixel(uint8_t x, uint8_t y) {
+    if (x >= SSD1306_WIDTH || y >= SSD1306_HEIGHT) {
+        // Out of bounds — decide what makes sense
+        return Black;
+    }
+
+    uint16_t index = x + (y / 8) * SSD1306_WIDTH;
+    uint8_t bit = 1 << (y % 8);
+
+    if (SSD1306_Buffer[index] & bit) {
+        return White;
+    } else {
+        return Black;
     }
 }
 
@@ -590,4 +609,9 @@ void ssd1306_SetDisplayOn(const uint8_t on) {
 
 uint8_t ssd1306_GetDisplayOn() {
     return SSD1306.DisplayOn;
+}
+
+void ssd1306_SetBuffer(uint8_t *buffer)
+{
+    SSD1306_Buffer = buffer;
 }

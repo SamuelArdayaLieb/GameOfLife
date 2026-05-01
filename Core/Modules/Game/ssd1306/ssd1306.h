@@ -157,10 +157,11 @@ typedef struct {
 } SSD1306_Font_t;
 
 // Procedure definitions
-void ssd1306_Init(void);
+void ssd1306_Init(uint8_t *buffer);
 void ssd1306_Fill(SSD1306_COLOR color);
 void ssd1306_UpdateScreen(void);
 void ssd1306_DrawPixel(uint8_t x, uint8_t y, SSD1306_COLOR color);
+SSD1306_COLOR ssd1306_GetPixel(uint8_t x, uint8_t y);
 char ssd1306_WriteChar(char ch, SSD1306_Font_t Font, SSD1306_COLOR color);
 char ssd1306_WriteString(char* str, SSD1306_Font_t Font, SSD1306_COLOR color);
 void ssd1306_SetCursor(uint8_t x, uint8_t y);
@@ -206,6 +207,8 @@ void ssd1306_SetDisplayOn(const uint8_t on);
  *          1: ON.
  */
 uint8_t ssd1306_GetDisplayOn();
+
+void ssd1306_SetBuffer(uint8_t *buffer);
 
 // Low-level procedures
 void ssd1306_Reset(void);

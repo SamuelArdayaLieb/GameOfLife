@@ -21,7 +21,31 @@
 
 /* Includes, prototypes, globals, etc. */
 /* USER CODE MODULE GLOBALS BEGIN */
-#include "ssd1306/ssd1306.h"
+#include <string.h>
+#include <stdlib.h>
+
+#define ALIVE_PROBABILITY 0.1f
+
+static inline float adc_random_float(void)
+{
+    uint32_t val = 0;
+
+    for (int i = 0; i < 8; i++) {
+        HAL_ADC_Start(&hadc);
+        HAL_ADC_PollForConversion(&hadc, HAL_MAX_DELAY);
+        val ^= HAL_ADC_GetValue(&hadc) << (i % 12);
+    }
+
+    return (float)(val & 0xFFF) / 4095.0f;
+}
+
+static void init_game(void);
+//static void set_cell(uint8_t x, uint8_t y, uint8_t alive);
+
+static void draw_cell(uint8_t x, uint8_t y, uint8_t alive);
+static uint8_t get_cell(uint8_t x, uint8_t y);
+
+//static void update_cell(uint8_t x, uint8_t y);
 /* USER CODE MODULE GLOBALS END */
 
 /* Global pointer to the module. */
@@ -119,7 +143,13 @@ OE_Error_t init_Game(void *Args)
 	/* Avoid unused warning. */
 	(void)Args;
 
-	ssd1306_Init();
+    // TODO: ADC
+    //srand(HAL_GetTick());
+
+    memset(Game->screenBuffer, 0, SSD1306_BUFFER_SIZE);
+    memset(Game->gameBuffer, 0, GAME_BUFFER_SIZE);
+
+	ssd1306_Init(Game->screenBuffer);
 	ssd1306_SetDisplayOn(0);
 
 	/* Return no error if everything is fine. */
@@ -137,12 +167,24 @@ void handleRequest_Kernel_Start(
 	(void)Header;
 	(void)Args;
 
+    uint8_t h,w;
+    uint16_t living_cells = 0;
+
 	ssd1306_SetDisplayOn(1);
 
 	//TODO: implement game
+    init_game();
+    
 
-	ssd1306_DrawPixel(0, 0, White);
-	ssd1306_UpdateScreen();
+    //
+    ssd1306_UpdateScreen();
+
+    HAL_Delay(1000);
+
+    ssd1306_SetDisplayOn(0);
+
+    /* Disable SysTick */
+
     /* USER CODE REQUEST KERNEL START END */
 }
 
@@ -153,5 +195,48 @@ void handleRequest_Kernel_Start(
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~ User functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
 
 /* USER CODE MODULE FUNCTIONS BEGIN */
+void init_game(void)
+{
+    /* Randomly initialize all cells */
+    uint8_t x, y, alive;
+    float r;
+
+    for (x=0; x < GAME_WIDTH; x++)
+    {
+        for (y=0; y < GAME_HEIGHT; y++)
+        {
+            r = adc_random_float();
+            alive = (r < ALIVE_PROBABILITY) ? 1 : 0;
+            draw_cell(x, y, alive);
+        }
+    }
+}
+
+// void set_cell(uint8_t x, uint8_t y, bool alive)
+// {
+//     if (alive)
+//     {
+//         //SSD1306_Buffer[x + (y / 8) * SSD1306_WIDTH] |= 1 << (y % 8);
+//         Game->gameBuffer[]
+//     }
+//     else
+//     {
+
+//     }
+// }
+
+void draw_cell(uint8_t x, uint8_t y, uint8_t alive)
+{
+    SSD1306_COLOR color = alive ? White : Black;
+    ssd1306_DrawPixel((x*CELL_WIDTH)+1, (y*CELL_HEIGHT),   color);
+    ssd1306_DrawPixel((x*CELL_WIDTH),   (y*CELL_HEIGHT),   color);
+    ssd1306_DrawPixel((x*CELL_WIDTH),   (y*CELL_HEIGHT)+1, color);
+    ssd1306_DrawPixel((x*CELL_WIDTH)+1, (y*CELL_HEIGHT)+1, color); 
+}
+
+uint8_t get_cell(uint8_t x, uint8_t y)
+{
+
+}
 /* USER CODE MODULE FUNCTIONS END */
 
