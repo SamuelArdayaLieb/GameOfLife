@@ -36,15 +36,6 @@ typedef enum OE_RequestID_e
     RID_Kernel_Start,
 #endif
 
-	/* Game */
-	RID_Frame,
-
-	/* Button */
-	RID_ButtonPressed,
-
-	/* Timer */
-	RID_Tick,
-
 	/* The LAST element in this enum MUST be "OE_NUMBER_OF_REQESTS"! */
     OE_NUMBER_OF_REQUESTS
 } OE_RequestID_t;

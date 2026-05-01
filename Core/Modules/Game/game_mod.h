@@ -20,9 +20,7 @@
 #define GAME_MOD_H
 
 #include "oe_defines.h"
-#include "game_intf.h"
-#include "timer_intf.h"
-#include "button_intf.h"
+#include "oe_core_intf.h"
 
 /* Includes, typedefs, globals, etc. */
 /* USER CODE MODULE GLOBALS BEGIN */

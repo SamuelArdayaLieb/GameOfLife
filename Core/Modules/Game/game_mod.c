@@ -21,6 +21,7 @@
 
 /* Includes, prototypes, globals, etc. */
 /* USER CODE MODULE GLOBALS BEGIN */
+#include "ssd1306/ssd1306.h"
 /* USER CODE MODULE GLOBALS END */
 
 /* Global pointer to the module. */
@@ -41,18 +42,13 @@ static inline OE_Error_t init_Game(void *Args);
 //~~~~~~~~~~~~~~~~~~~~~~ Request handler prototypes ~~~~~~~~~~~~~~~~~~~~~//
 
 /**
- * @brief Handle the request: Tick.
+ * @brief Handle the request: Kernel_Start.
  * 
- * Simulate the next step of the game.
+ * @param Args Pointer to the request parameters.
  */
-static void handleRequest_Tick(void);
-
-/**
- * @brief Handle the request: ButtonPressed.
- * 
- * A living game is killed. A dead game is reset randomly.
- */
-static void handleRequest_ButtonPressed(void);
+static void handleRequest_Kernel_Start(
+	OE_MessageHeader_t *Header,
+	struct requestArgs_Kernel_Start_s *Args);
 
 //~~~~~~~~~~~~~~~~~~~~~ Response handler prototypes ~~~~~~~~~~~~~~~~~~~~~//
 
@@ -70,14 +66,12 @@ OE_Error_t initModule_Game(
     
     /* List the requests this module will handle. */
     OE_RequestID_t RequestIDs[] = {
-		RID_Tick,
-		RID_ButtonPressed,
+		RID_Kernel_Start,
 	};
 
     /* List the request handlers accordingly. */
     OE_MessageHandler_t RequestHandlers[] = {
-		(OE_MessageHandler_t)handleRequest_Tick,
-		(OE_MessageHandler_t)handleRequest_ButtonPressed,
+		(OE_MessageHandler_t)handleRequest_Kernel_Start,
 	};
 
     /* Setup the module connections. */
@@ -125,6 +119,8 @@ OE_Error_t init_Game(void *Args)
 	/* Avoid unused warning. */
 	(void)Args;
 
+	ssd1306_Init();
+	ssd1306_SetDisplayOn(0);
 
 	/* Return no error if everything is fine. */
 	return OE_ERROR_NONE;
@@ -133,16 +129,21 @@ OE_Error_t init_Game(void *Args)
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~ Request handlers ~~~~~~~~~~~~~~~~~~~~~~~~~~~//
 
-void handleRequest_Tick(void)
+void handleRequest_Kernel_Start(
+	OE_MessageHeader_t *Header,
+	struct requestArgs_Kernel_Start_s *Args)
 {
-    /* USER CODE REQUEST TICK BEGIN */
-    /* USER CODE REQUEST TICK END */
-}
+    /* USER CODE REQUEST KERNEL START BEGIN */
+	(void)Header;
+	(void)Args;
 
-void handleRequest_ButtonPressed(void)
-{
-    /* USER CODE REQUEST BUTTON PRESSED BEGIN */
-    /* USER CODE REQUEST BUTTON PRESSED END */
+	ssd1306_SetDisplayOn(1);
+
+	//TODO: implement game
+
+	ssd1306_DrawPixel(0, 0, White);
+	ssd1306_UpdateScreen();
+    /* USER CODE REQUEST KERNEL START END */
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~ Response handlers ~~~~~~~~~~~~~~~~~~~~~~~~~~//

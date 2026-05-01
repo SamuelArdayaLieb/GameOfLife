@@ -1,23 +1,11 @@
 name: Game
 author: Samu
 interface:
-  create: true
-  requests:
-  - name: Frame
-    description: 'The next step of the game has been simulated.'
-    request parameters:
-    - name: 'data'
-      type: 'uint8_t*'
-      description: 'Pointer to the game data. The dimension is GAME_H_DIM * GAME_W_DIM.'
-    response: false
+  create: false
+  requests: []
 module:
   create: true
   kernel: 0
   subscribed requests:
-  - name: Tick
-    description: 'Simulate the next step of the game.'
-  - name: ButtonPressed
-    description: 'A living game is killed. A dead game is reset randomly.'
-  used requests:
-  - name: Frame
-    description: 'Sent when the next game state has been simulated.'
+  - name: Kernel_Start
+  used requests: []

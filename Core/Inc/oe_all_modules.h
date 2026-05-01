@@ -20,9 +20,6 @@
 #define OE_ALL_MODULES_H
 
 #include "game_mod.h"
-#include "button_mod.h"
-#include "timer_mod.h"
-#include "display_mod.h"
 #include "oe_core_mod.h"
 
 #endif // OE_ALL_MODULES_H
