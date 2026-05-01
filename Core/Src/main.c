@@ -21,7 +21,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "oe_core_mod.h"
+#include "oe_kernel.h"
+#include "oe_all_modules.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -43,7 +45,7 @@
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-
+static OE_Core_t OE_Core;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -51,7 +53,7 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
 /* USER CODE BEGIN PFP */
-
+static void Kernel_0_thread(void *Args);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -76,21 +78,21 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-
+  initModule_OE_Core(&OE_Core, NULL, NULL);
   /* USER CODE END Init */
 
   /* Configure the system clock */
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
-
+  
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  Kernel_0_thread(NULL);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -220,7 +222,80 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+void Kernel_0_thread(void *Args)
+{
+    /* USER CODE KERNEL 0 INIT BEGIN */
+	OE_Error_t Error;
+	void *ModuleArgs;
+	OE_Kernel_t Kernel_0;
 
+	module_Game_t Game;
+	module_Button_t Button;
+	module_Timer_t Timer;
+	module_Display_t Display;
+
+	/* Avoid unused warning. */
+	(void)Args;
+
+	/* Initialize kernel. */
+	Error = OE_Kernel_staticInit(&Kernel_0);
+	if (Error != OE_ERROR_NONE)
+    {
+        /* Error handling or debugging... */
+        return;
+    }
+
+	/* Initialize all modules. */
+	ModuleArgs = NULL;
+    Error = initModule_Game(
+        &Game,
+        ModuleArgs,
+        &Kernel_0);
+    if (Error != OE_ERROR_NONE)
+    {
+        /* Error handling or debugging... */
+        return;
+    }
+
+	ModuleArgs = NULL;
+    Error = initModule_Button(
+        &Button,
+        ModuleArgs,
+        &Kernel_0);
+    if (Error != OE_ERROR_NONE)
+    {
+        /* Error handling or debugging... */
+        return;
+    }
+
+	ModuleArgs = NULL;
+    Error = initModule_Timer(
+        &Timer,
+        ModuleArgs,
+        &Kernel_0);
+    if (Error != OE_ERROR_NONE)
+    {
+        /* Error handling or debugging... */
+        return;
+    }
+
+	ModuleArgs = NULL;
+    Error = initModule_Display(
+        &Display,
+        ModuleArgs,
+        &Kernel_0);
+    if (Error != OE_ERROR_NONE)
+    {
+        /* Error handling or debugging... */
+        return;
+    }
+
+    /* USER CODE KERNEL 0 INIT END */
+    /* USER CODE KERNEL 0 RUN BEGIN */
+	/* Enter kernel main routine. */
+	OE_Kernel_run(&Kernel_0);
+    /* USER CODE KERNEL 0 RUN END */
+}
 /* USER CODE END 4 */
 
 /**
