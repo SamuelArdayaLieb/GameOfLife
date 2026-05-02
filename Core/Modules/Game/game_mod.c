@@ -24,7 +24,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define ALIVE_PROBABILITY 0.1f
+#define ALIVE_PROBABILITY 0.2f
 
 static inline float adc_random_float(void)
 {
@@ -39,13 +39,13 @@ static inline float adc_random_float(void)
     return (float)(val & 0xFFF) / 4095.0f;
 }
 
-static void init_game(void);
-//static void set_cell(uint8_t x, uint8_t y, uint8_t alive);
-
-static void draw_cell(uint8_t x, uint8_t y, uint8_t alive);
+static uint16_t init_game(void);
+static uint16_t step_game(void);
+static void set_cell(uint8_t x, uint8_t y, uint8_t alive);
 static uint8_t get_cell(uint8_t x, uint8_t y);
 
-//static void update_cell(uint8_t x, uint8_t y);
+static void draw_cell_to_screen(uint8_t x, uint8_t y, uint8_t alive);
+static uint8_t get_cell_from_screen(int8_t x, int8_t y);
 /* USER CODE MODULE GLOBALS END */
 
 /* Global pointer to the module. */
@@ -143,14 +143,10 @@ OE_Error_t init_Game(void *Args)
 	/* Avoid unused warning. */
 	(void)Args;
 
-    // TODO: ADC
-    //srand(HAL_GetTick());
-
     memset(Game->screenBuffer, 0, SSD1306_BUFFER_SIZE);
     memset(Game->gameBuffer, 0, GAME_BUFFER_SIZE);
 
 	ssd1306_Init(Game->screenBuffer);
-	ssd1306_SetDisplayOn(0);
 
 	/* Return no error if everything is fine. */
 	return OE_ERROR_NONE;
@@ -167,24 +163,42 @@ void handleRequest_Kernel_Start(
 	(void)Header;
 	(void)Args;
 
-    uint8_t h,w;
-    uint16_t living_cells = 0;
+    uint16_t unchanged_steps = 0;
+    uint16_t living_cells_old = 0;
 
 	ssd1306_SetDisplayOn(1);
 
-	//TODO: implement game
-    init_game();
-    
-
-    //
+    ssd1306_Fill(Black);
     ssd1306_UpdateScreen();
+
+    uint16_t living_cells = init_game();
+
+    while (living_cells > 0)
+    {
+        living_cells_old = living_cells;
+        living_cells = step_game();
+
+        if (living_cells_old == living_cells)
+        {
+            unchanged_steps++;
+        }
+        else
+        {
+            unchanged_steps = 0;
+        }
+
+        if (unchanged_steps >= 100)
+        {
+            break;
+        }
+    }
 
     HAL_Delay(1000);
 
     ssd1306_SetDisplayOn(0);
 
     /* Disable SysTick */
-
+    SysTick->CTRL = 0;
     /* USER CODE REQUEST KERNEL START END */
 }
 
@@ -195,48 +209,126 @@ void handleRequest_Kernel_Start(
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~ User functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
 
 /* USER CODE MODULE FUNCTIONS BEGIN */
-void init_game(void)
+uint16_t init_game(void)
 {
     /* Randomly initialize all cells */
     uint8_t x, y, alive;
-    float r;
+    uint16_t living_cells = 0;
 
     for (x=0; x < GAME_WIDTH; x++)
     {
         for (y=0; y < GAME_HEIGHT; y++)
         {
-            r = adc_random_float();
-            alive = (r < ALIVE_PROBABILITY) ? 1 : 0;
-            draw_cell(x, y, alive);
+            alive = (adc_random_float() < ALIVE_PROBABILITY) ? 1 : 0;
+            draw_cell_to_screen(x, y, alive);
+            living_cells += alive;
         }
     }
+
+    ssd1306_UpdateScreen();
+
+    return living_cells;
 }
 
-// void set_cell(uint8_t x, uint8_t y, bool alive)
-// {
-//     if (alive)
-//     {
-//         //SSD1306_Buffer[x + (y / 8) * SSD1306_WIDTH] |= 1 << (y % 8);
-//         Game->gameBuffer[]
-//     }
-//     else
-//     {
-
-//     }
-// }
-
-void draw_cell(uint8_t x, uint8_t y, uint8_t alive)
+uint16_t step_game(void)
 {
-    SSD1306_COLOR color = alive ? White : Black;
-    ssd1306_DrawPixel((x*CELL_WIDTH)+1, (y*CELL_HEIGHT),   color);
-    ssd1306_DrawPixel((x*CELL_WIDTH),   (y*CELL_HEIGHT),   color);
-    ssd1306_DrawPixel((x*CELL_WIDTH),   (y*CELL_HEIGHT)+1, color);
-    ssd1306_DrawPixel((x*CELL_WIDTH)+1, (y*CELL_HEIGHT)+1, color); 
+    int8_t x,y; 
+    uint8_t alive=0, living_neighbours=0;
+    uint16_t living_cells = 0;
+
+    for (x=0; x < GAME_WIDTH; x++)
+    {
+        for (y=0; y < GAME_HEIGHT; y++)
+        {
+            // read from screen buffer -> update in game buffer            
+            living_neighbours = 0;
+            living_neighbours += get_cell_from_screen(x-1,y);
+            living_neighbours += get_cell_from_screen(x+1,y);
+
+            living_neighbours += get_cell_from_screen(x,  y-1);
+            living_neighbours += get_cell_from_screen(x-1,y-1);
+            living_neighbours += get_cell_from_screen(x+1,y-1);
+
+            living_neighbours += get_cell_from_screen(x,  y+1);
+            living_neighbours += get_cell_from_screen(x-1,y+1);
+            living_neighbours += get_cell_from_screen(x+1,y+1);
+
+            if (living_neighbours == 2)
+            {
+                alive = get_cell_from_screen(x,y);
+            }
+            else if (living_neighbours == 3)
+            {
+                alive = 1;
+            }
+            else
+            {
+                alive = 0;
+            }
+            
+            set_cell(x, y, alive);
+        }
+    }
+
+    // write game buffer to screen buffer
+    for (x=0; x < GAME_WIDTH; x++)
+    {
+        for (y=0; y < GAME_HEIGHT; y++)
+        {
+            alive = get_cell(x, y);
+            draw_cell_to_screen(x, y, alive);
+            living_cells += alive;
+        }
+    }
+
+    ssd1306_UpdateScreen();
+
+    return living_cells;
+}
+
+void set_cell(uint8_t x, uint8_t y, uint8_t alive)
+{
+    if (alive)
+    {
+        Game->gameBuffer[x + (y/8) * GAME_WIDTH] |= 1 << (y % 8);
+    }
+    else
+    {
+        Game->gameBuffer[x + (y/8) * GAME_WIDTH] &= ~(1 << (y % 8));
+    }
 }
 
 uint8_t get_cell(uint8_t x, uint8_t y)
 {
+    uint16_t index = x + (y / 8) * GAME_WIDTH;
+    uint8_t bit = 1 << (y % 8);
 
+    if (Game->gameBuffer[index] & bit) {
+        return 1;
+    } else {
+        return 0;
+    }
+}
+
+void draw_cell_to_screen(uint8_t x, uint8_t y, uint8_t alive)
+{
+    ssd1306_DrawPixel((x*CELL_WIDTH),   (y*CELL_HEIGHT),   alive);
+    ssd1306_DrawPixel((x*CELL_WIDTH)+1, (y*CELL_HEIGHT),   alive);
+    ssd1306_DrawPixel((x*CELL_WIDTH),   (y*CELL_HEIGHT)+1, alive);
+    ssd1306_DrawPixel((x*CELL_WIDTH)+1, (y*CELL_HEIGHT)+1, alive); 
+}
+
+uint8_t get_cell_from_screen(int8_t x, int8_t y)
+{
+    if ((x < 0)
+    ||  (x >= GAME_WIDTH)
+    ||  (y < 0)
+    ||  (y >= GAME_HEIGHT))
+    {
+        return 0;
+    }
+
+    return ssd1306_GetPixel((x*CELL_WIDTH), (y*CELL_HEIGHT));
 }
 /* USER CODE MODULE FUNCTIONS END */
 

@@ -159,7 +159,6 @@ void ssd1306_Init(uint8_t *buffer) {
 
     ssd1306_WriteCommand(0x8D); //--set DC-DC enable
     ssd1306_WriteCommand(0x14); //
-    ssd1306_SetDisplayOn(1); //--turn on SSD1306 panel
 
     // Clear screen
     ssd1306_Fill(Black);
@@ -167,6 +166,8 @@ void ssd1306_Init(uint8_t *buffer) {
     // Flush buffer to screen
     ssd1306_UpdateScreen();
     
+    ssd1306_SetDisplayOn(1); //--turn on SSD1306 panel
+
     // Set default values for screen object
     SSD1306.CurrentX = 0;
     SSD1306.CurrentY = 0;
